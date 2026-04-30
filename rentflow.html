@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>RentFlow</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1117;color:#e8eaf0;font-family:system-ui,-apple-system,sans-serif;min-height:100vh;font-size:14px}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#1a1d27}::-webkit-scrollbar-thumb{background:#2a2f42;border-radius:3px}
+input,select,button,textarea{font-family:inherit;font-size:14px}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:210px;background:#1a1d27;border-right:1px solid #2a2f42;display:flex;flex-direction:column;padding:20px 12px;gap:4px;flex-shrink:0;position:fixed;top:0;left:0;height:100vh;overflow-y:auto}
+.main{flex:1;margin-left:210px;padding:28px;overflow-y:auto;min-height:100vh}
+.logo{margin-bottom:20px;padding-left:8px}
+.logo-title{font-size:16px;font-weight:800;color:#00d4aa}
+.logo-sub{font-size:11px;color:#7b82a0;margin-top:2px}
+.nav-btn{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;border:none;background:transparent;color:#7b82a0;text-align:left;width:100%;font-weight:400;transition:all .15s;position:relative}
+.nav-btn:hover{background:#00d4aa11;color:#e8eaf0}
+.nav-btn.active{background:#00d4aa22;color:#00d4aa;font-weight:700}
+.nav-icon{font-size:15px}
+.nav-label{flex:1}
+.nav-badge{background:#ef4444;color:#fff;border-radius:20px;font-size:11px;font-weight:800;padding:1px 7px}
+.occ-box{background:#00d4aa22;border:1px solid #00d4aa55;border-radius:12px;padding:13px 12px;margin-bottom:10px}
+.occ-label{font-size:10px;color:#00d4aa;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.occ-val{font-size:22px;font-weight:800;color:#00d4aa}
+.occ-sub{font-size:11px;color:#7b82a0}
+.occ-bar-bg{margin-top:7px;background:#2a2f42;border-radius:4px;height:4px}
+.occ-bar{height:4px;border-radius:4px;background:#00d4aa;transition:width .4s}
+.user-box{background:#0f1117;border:1px solid #2a2f42;border-radius:12px;padding:12px 14px}
+.user-name{font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.user-un{font-size:11px;color:#7b82a0;margin-bottom:9px}
+.signout-btn{width:100%;background:#2a2f42;border:none;color:#7b82a0;border-radius:8px;padding:7px;font-weight:600;font-size:12px}
+.signout-btn:hover{background:#363d55;color:#e8eaf0}
+.spacer{flex:1}
+/* badges */
+.badge{display:inline-block;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:600}
+.badge-occupied,.badge-confirmed,.badge-sent,.badge-admin{background:#00d4aa22;color:#00d4aa;border:1px solid #00d4aa44}
+.badge-vacant,.badge-pending,.badge-warn{background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b44}
+.badge-maintenance,.badge-arrear{background:#ef444422;color:#ef4444;border:1px solid #ef444444}
+.badge-mpesa{background:#00c85322;color:#00c853;border:1px solid #00c85344}
+.badge-bank{background:#2196f322;color:#2196f3;border:1px solid #2196f344}
+.badge-viewer{background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b44}
+.badge-simulated{background:#7b82a022;color:#7b82a0;border:1px solid #7b82a044}
+.badge-sending{background:#2196f322;color:#2196f3;border:1px solid #2196f344}
+.badge-failed{background:#ef444422;color:#ef4444;border:1px solid #ef444444}
+/* stat cards */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px;margin-bottom:22px}
+.stat-card{background:#1a1d27;border:1px solid #2a2f42;border-radius:16px;padding:22px;position:relative;overflow:hidden}
+.stat-icon{position:absolute;top:14px;right:14px;font-size:26px;opacity:.12}
+.stat-label{font-size:11px;color:#7b82a0;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:7px}
+.stat-value{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.stat-sub{font-size:12px;color:#7b82a0;margin-top:5px}
+.stat-bar{position:absolute;bottom:0;left:0;right:0;height:3px;opacity:.55}
+/* cards */
+.card{background:#1a1d27;border:1px solid #2a2f42;border-radius:16px;padding:22px}
+.card-title{font-size:14px;font-weight:700;margin-bottom:14px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+/* page header */
+.page-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.page-title{font-size:24px;font-weight:800}
+.page-sub{font-size:13px;color:#7b82a0;margin-top:3px}
+/* buttons */
+.btn{padding:10px 20px;border-radius:10px;border:none;font-weight:600;transition:opacity .15s}
+.btn:hover{opacity:.82}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:#00d4aa;color:#0f1117;font-weight:700}
+.btn-ghost{background:transparent;color:#7b82a0;border:1px solid #2a2f42}
+.btn-danger{background:#ef444422;color:#ef4444;border:1px solid #ef444444}
+.btn-warn{background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b44}
+.btn-sm{padding:5px 11px;font-size:12px}
+/* alert bar */
+.alert-bar{background:#ef444422;border:1px solid #ef444444;border-radius:13px;padding:13px 18px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center}
+.alert-title{color:#ef4444;font-weight:700;font-size:14px}
+.alert-sub{color:#7b82a0;font-size:12px;margin-top:2px}
+.alert-actions{display:flex;gap:8px}
+/* inputs */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:0}
+.field label{font-size:12px;color:#7b82a0;font-weight:600}
+.inp{background:#0f1117;border:1px solid #2a2f42;border-radius:10px;padding:10px 14px;color:#e8eaf0;font-size:14px;outline:none;width:100%}
+.inp:focus{border-color:#00d4aa55}
+.inp-pw{position:relative}
+.inp-pw input{padding-right:44px}
+.pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#7b82a0;font-size:16px;padding:0}
+/* grid helpers */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
+/* unit cards */
+.unit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:13px}
+.unit-card{background:#1a1d27;border:1px solid #2a2f42;border-radius:15px;padding:18px;position:relative}
+.unit-top-bar{position:absolute;top:0;left:0;right:0;height:3px;border-radius:15px 15px 0 0}
+.unit-head{display:flex;justify-content:space-between;margin-bottom:10px}
+.unit-name{font-size:18px;font-weight:800}
+.unit-type{font-size:12px;color:#7b82a0}
+.unit-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.unit-info{font-size:12px;color:#7b82a0;margin-bottom:3px}
+.unit-info.bold{font-size:13px;font-weight:600;color:#e8eaf0}
+.unit-footer{display:flex;justify-content:space-between;align-items:center;margin-top:11px;padding-top:10px;border-top:1px solid #2a2f42}
+.unit-rent{font-family:monospace;font-weight:700;font-size:14px;color:#00d4aa}
+.unit-rent span{font-size:11px;color:#7b82a0;font-family:inherit}
+.unit-actions{display:flex;gap:5px}
+/* table */
+.tbl-wrap{background:#1a1d27;border:1px solid #2a2f42;border-radius:14px;overflow:hidden;margin-bottom:14px}
+.tbl-head{display:grid;padding:10px 18px;background:#0f1117;font-size:11px;font-weight:700;color:#7b82a0;text-transform:uppercase;letter-spacing:.7px}
+.tbl-row{display:grid;padding:12px 18px;border-top:1px solid #2a2f42;align-items:center}
+.tbl-row:nth-child(even){background:#0f111744}
+.tbl-empty{padding:28px;text-align:center;color:#7b82a0}
+.tbl-6{grid-template-columns:.9fr 1.2fr .6fr 1fr .8fr .8fr}
+/* search bar */
+.search-row{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.search-inp{flex:1;min-width:180px;background:#1a1d27;border:1px solid #2a2f42;border-radius:10px;padding:10px 14px;color:#e8eaf0;outline:none}
+.filter-sel{background:#1a1d27;border:1px solid #2a2f42;border-radius:10px;padding:10px 14px;color:#e8eaf0;outline:none}
+/* tenant row */
+.tenant-row{background:#1a1d27;border:1px solid #2a2f42;border-radius:14px;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tenant-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0}
+.tenant-left{display:flex;align-items:center;gap:12px}
+.tenant-name{font-weight:700;font-size:14px}
+.tenant-meta{font-size:12px;color:#7b82a0}
+.tenant-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.mono{font-family:monospace;font-weight:700}
+/* arrear row */
+.arrear-row{background:#1a1d27;border:1px solid #ef444444;border-radius:13px;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+/* row separator */
+.row-sep{padding:10px 0;border-bottom:1px solid #2a2f42;display:flex;justify-content:space-between;align-items:center}
+/* sms quick grid */
+.sms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:9px;margin-bottom:24px}
+.sms-quick{background:#1a1d27;border:1px solid #2a2f42;border-radius:11px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.sms-log-item{background:#1a1d27;border:1px solid #2a2f42;border-radius:11px;padding:12px 15px;margin-bottom:9px}
+.sms-log-head{display:flex;justify-content:space-between;margin-bottom:7px;align-items:center}
+.sms-msg{font-size:13px;color:#7b82a0;background:#0f1117;padding:9px 12px;border-radius:8px;line-height:1.6}
+/* report table */
+.rtbl{width:100%;border-collapse:collapse;font-size:13px}
+.rtbl th{padding:8px 12px;text-align:left;font-size:11px;color:#7b82a0;text-transform:uppercase;font-weight:700;border-bottom:1px solid #2a2f42;background:#0f1117}
+.rtbl td{padding:9px 12px}
+/* mini stat row */
+.mini-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin-top:14px}
+.mini-stat{background:#1a1d27;border:1px solid #2a2f42;border-radius:14px;padding:16px;text-align:center}
+.mini-stat-label{font-size:11px;color:#7b82a0;text-transform:uppercase;margin-bottom:4px}
+.mini-stat-val{font-family:monospace;font-size:18px;font-weight:800}
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:#000b;z-index:100;display:flex;align-items:center;justify-content:center}
+.modal-box{background:#1a1d27;border:1px solid #2a2f42;border-radius:20px;padding:32px;width:94%;max-height:85vh;overflow-y:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.modal-title{font-size:19px;font-weight:700}
+.modal-close{background:#2a2f42;border:none;color:#7b82a0;border-radius:8px;padding:4px 12px;font-size:17px}
+.modal-close:hover{background:#363d55}
+.modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:16px}
+/* login */
+.login-wrap{min-height:100vh;background:#0f1117;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-inner{width:100%;max-width:400px}
+.login-logo{text-align:center;margin-bottom:36px}
+.login-icon{width:64px;height:64px;border-radius:18px;background:#00d4aa22;border:2px solid #00d4aa55;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px}
+.login-brand{font-size:26px;font-weight:800;color:#00d4aa}
+.login-prop{font-size:13px;color:#7b82a0;margin-top:4px}
+.login-card{background:#1a1d27;border:1px solid #2a2f42;border-radius:20px;padding:32px}
+.login-title{font-size:18px;font-weight:700;margin-bottom:6px}
+.login-sub{font-size:13px;color:#7b82a0;margin-bottom:24px}
+.login-fields{display:flex;flex-direction:column;gap:14px}
+.login-err{background:#ef444422;border:1px solid #ef444444;border-radius:9px;padding:9px 13px;font-size:13px;color:#ef4444}
+.login-btn{background:#00d4aa;color:#0f1117;font-weight:800;font-size:15px;padding:13px;border-radius:11px;border:none;width:100%;margin-top:4px}
+.login-btn:hover{opacity:.85}
+.cred-box{margin-top:18px;background:#1a1d27;border:1px solid #2a2f42;border-radius:14px;padding:14px 18px}
+.cred-title{font-size:11px;font-weight:700;color:#7b82a0;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.cred-row{display:flex;justify-content:space-between;align-items:center;background:#0f1117;border-radius:9px;padding:8px 12px;margin-bottom:6px}
+.cred-text{font-family:monospace;font-size:13px}
+.cred-note{font-size:11px;color:#4a5070;margin-top:8px}
+/* viewer lock */
+.viewer-lock{display:inline-flex;align-items:center;gap:6px;background:#f59e0b22;border:1px solid #f59e0b44;border-radius:8px;padding:6px 12px;font-size:12px;color:#f59e0b;font-weight:600}
+/* sms note */
+.sms-note{background:#f59e0b22;border:1px solid #f59e0b33;border-radius:9px;padding:10px 13px;font-size:12px;color:#f59e0b;margin-top:4px}
+/* msg preview */
+.msg-preview{background:#0f1117;border:1px solid #00d4aa55;border-radius:10px;padding:12px 14px;margin-top:6px;font-size:13px;line-height:1.7;min-height:60px;color:#e8eaf0}
+.msg-count{font-size:11px;color:#7b82a0;margin-top:4px}
+/* toast */
+.toast{position:fixed;top:20px;right:20px;z-index:999;padding:12px 22px;border-radius:12px;font-weight:700;font-size:14px;color:#0f1117;pointer-events:none}
+/* section label */
+.sec-label{font-size:12px;font-weight:700;color:#7b82a0;text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px}
+/* print styles */
+@media print{body{background:white!important;color:#111!important}.sidebar,.modal-overlay,.toast{display:none!important}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadeIn .25s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.shake{animation:shake .4s ease}
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const PROPERTY = "Sunset Apartments";
+const TODAY = new Date().toISOString().split("T")[0];
+const MONTH = TODAY.slice(0,7);
+
+// ── Africa's Talking SMS Server URL ──────────────────────────────────────────
+// After running server.js, set this to: "http://localhost:3000"
+// Leave as "" to simulate only (no real SMS sent)
+const SMS_SERVER = "";
+// ─────────────────────────────────────────────────────────────────────────────
+
+const USERS = [
+  {username:"admin",  password:"admin2025",  role:"admin",  name:"Admin"},
+  {username:"staff1", password:"view2025",   role:"viewer", name:"Staff Viewer"},
+  {username:"staff2", password:"staff2025",  role:"viewer", name:"Staff 2"},
+];
+
+// ── Default data — empty so app starts clean ──────────────────────────────────
+const DEFAULT_UNITS        = [];
+const DEFAULT_TRANSACTIONS = [];
+const DEFAULT_SMS          = [];
+
+// ── localStorage helpers ──────────────────────────────────────────────────────
+function load(key, fallback){
+  try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback;}
+  catch(e){return fallback;}
+}
+function save(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value));}
+  catch(e){console.warn("Storage error:",e);}
+}
+
+// ── State — loads from localStorage, falls back to defaults ──────────────────
+let state = {
+  user: null,
+  tab: "dashboard",
+  units:        load("rf_units",        DEFAULT_UNITS),
+  transactions: load("rf_transactions", DEFAULT_TRANSACTIONS),
+  smsLog:       load("rf_smslog",       DEFAULT_SMS),
+  search:"", txSearch:"", txFilter:"all",
+  modal:null, modalData:{},
+  toast:null,
+};
+
+// ── Persist data on every change ─────────────────────────────────────────────
+function saveData(){
+  save("rf_units",        state.units);
+  save("rf_transactions", state.transactions);
+  save("rf_smslog",       state.smsLog);
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function getArrears(){
+  return state.units.filter(u=>u.status==="occupied").map(u=>{
+    const conf = state.transactions.filter(t=>t.unit===u.name&&t.status==="confirmed");
+    if(conf.some(t=>t.date.startsWith(MONTH)))return null;
+    const last = [...conf].sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
+    return{tenant:u.tenant,unit:u.name,phone:u.phone,rent:u.rent,balance:u.rent,lastPaid:last?last.date:null};
+  }).filter(Boolean);
+}
+function getStats(){
+  const occupied = state.units.filter(u=>u.status==="occupied").length;
+  const vacant   = state.units.filter(u=>u.status==="vacant").length;
+  const totalRent= state.units.filter(u=>u.status==="occupied").reduce((s,u)=>s+u.rent,0);
+  const collected= state.transactions.filter(t=>t.status==="confirmed").reduce((s,t)=>s+t.amount,0);
+  return{occupied,vacant,totalRent,collected,total:state.units.length};
+}
+function n(v){return Number(v).toLocaleString();}
+function badge(text,cls){return `<span class="badge badge-${cls}">${text}</span>`;}
+function buildMsg(type,tenant,unit,amount){
+  const amt=n(amount);
+  if(type==="reminder")return `Dear ${tenant}, your rent of KSh ${amt} for unit ${unit} is due on 1st of this month. Pay via M-Pesa or Bank Transfer. Thank you – ${PROPERTY}.`;
+  if(type==="overdue") return `Dear ${tenant}, your rent of KSh ${amt} for unit ${unit} is OVERDUE. Please pay immediately to avoid late penalties. – ${PROPERTY}.`;
+  if(type==="receipt") return `Dear ${tenant}, we confirm receipt of KSh ${amt} for unit ${unit}. Thank you for your payment. – ${PROPERTY}.`;
+  return "";
+}
+function showToast(msg,color="#00d4aa"){
+  state.toast={msg,color};
+  render();
+  setTimeout(()=>{state.toast=null;render();},3000);
+}
+function isAdmin(){return state.user&&state.user.role==="admin";}
+
+// ─── ACTIONS ──────────────────────────────────────────────────────────────────
+function setTab(t){state.tab=t;state.search="";state.txSearch="";render();}
+function logout(){state.user=null;state.tab="dashboard";render();}
+
+function clearAllData(){
+  if(!confirm("⚠️ This will DELETE all units, tenants, transactions and SMS logs.\n\nThis cannot be undone. Are you sure?"))return;
+  if(!confirm("Last warning — are you absolutely sure you want to clear everything?"))return;
+  state.units=[];
+  state.transactions=[];
+  state.smsLog=[];
+  localStorage.removeItem("rf_units");
+  localStorage.removeItem("rf_transactions");
+  localStorage.removeItem("rf_smslog");
+  showToast("✅ All data cleared. Start fresh!","#00d4aa");
+}
+
+function saveUnit(){
+  const f=state.modalData;
+  if(!f.name||!f.rent)return;
+  const unit={...f,rent:Number(f.rent),id:f.id||Date.now()};
+  if(f.id){state.units=state.units.map(u=>u.id===f.id?unit:u);}
+  else{state.units=[...state.units,unit];}
+  state.modal=null;saveData();showToast("Unit saved ✓");
+}
+function deleteUnit(id){
+  if(!confirm("Delete this unit?"))return;
+  state.units=state.units.filter(u=>u.id!==id);
+  saveData();render();
+}
+function saveTx(){
+  const f=state.modalData;
+  if(!f.tenant||!f.amount||!f.unit)return;
+  const tx={...f,amount:Number(f.amount),ref:f.ref||"REF"+Date.now()};
+  if(f.id){
+    state.transactions=state.transactions.map(t=>t.id===f.id?tx:t);
+    showToast("Payment updated ✓");
+  } else {
+    state.transactions=[...state.transactions,{...tx,id:Date.now()}];
+    showToast("Payment recorded ✓");
+  }
+  state.modal=null;saveData();
+}
+function deleteTx(id){
+  if(!confirm("Delete this payment record?"))return;
+  state.transactions=state.transactions.filter(t=>t.id!==id);
+  saveData();render();
+}
+async function sendSms(){
+  const f=state.modalData;
+  const logEntry={id:Date.now(),date:TODAY,tenant:f.tenant,phone:f.phone,message:f.preview,status:"sending"};
+  state.smsLog=[logEntry,...state.smsLog];
+  state.modal=null;
+  showToast("Sending SMS to "+f.tenant+"…","#f59e0b");
+
+  if(SMS_SERVER){
+    try{
+      const res=await fetch(SMS_SERVER+"/send-sms",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({phone:f.phone,message:f.preview})
+      });
+      const data=await res.json();
+      const ok=data.success;
+      state.smsLog=state.smsLog.map(s=>s.id===logEntry.id?{...s,status:ok?"sent":"failed"}:s);
+      saveData();
+      showToast(ok?"✅ SMS delivered to "+f.tenant:"❌ SMS failed: "+data.error, ok?"#00d4aa":"#ef4444");
+    }catch(e){
+      state.smsLog=state.smsLog.map(s=>s.id===logEntry.id?{...s,status:"failed"}:s);
+      showToast("❌ Could not reach SMS server. Is it running?","#ef4444");
+    }
+  }else{
+    // Simulate if no server configured
+    state.smsLog=state.smsLog.map(s=>s.id===logEntry.id?{...s,status:"simulated"}:s);
+    saveData();
+    showToast("📋 SMS simulated (set SMS_SERVER to send real messages)","#f59e0b");
+  }
+  render();
+}
+
+async function sendBulkSms(){
+  if(!isAdmin())return;
+  const arr=getArrears();
+  if(arr.length===0)return;
+  const logs=arr.map(a=>({id:Date.now()+Math.random(),date:TODAY,tenant:a.tenant,phone:a.phone,message:buildMsg("overdue",a.tenant,a.unit,a.balance),status:"sending"}));
+  state.smsLog=[...logs,...state.smsLog];
+  showToast("Sending to "+arr.length+" tenant(s)…","#f59e0b");
+  render();
+
+  if(SMS_SERVER){
+    try{
+      const res=await fetch(SMS_SERVER+"/send-bulk-sms",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({messages:logs.map(l=>({phone:l.phone,message:l.message}))})
+      });
+      const data=await res.json();
+      // Update statuses based on response
+      data.summary&&data.summary.forEach((s,i)=>{
+        const id=logs[i].id;
+        state.smsLog=state.smsLog.map(l=>l.id===id?{...l,status:s.success?"sent":"failed"}:l);
+      });
+      showToast(`✅ ${data.sent}/${data.total} SMS delivered`,"#00d4aa");
+      saveData();
+    }catch(e){
+      logs.forEach(l=>{state.smsLog=state.smsLog.map(s=>s.id===l.id?{...s,status:"failed"}:s);});
+      showToast("❌ Could not reach SMS server. Is server.js running?","#ef4444");
+    }
+  }else{
+    logs.forEach(l=>{state.smsLog=state.smsLog.map(s=>s.id===l.id?{...s,status:"simulated"}:s);});
+    saveData();
+    showToast("📋 "+arr.length+" SMS simulated (set SMS_SERVER to send real)","#f59e0b");
+  }
+  render();
+}
+
+// ─── PRINT ───────────────────────────────────────────────────────────────────
+function doPrint(){
+  const arr=getArrears(), st=getStats();
+  const now=new Date().toLocaleDateString("en-KE",{day:"numeric",month:"long",year:"numeric"});
+  const totalArr=arr.reduce((s,a)=>s+a.balance,0);
+  const ps=`body{font-family:Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px;margin-bottom:3px}h2{font-size:15px;margin:20px 0 8px;border-bottom:2px solid #00d4aa;padding-bottom:4px;color:#333}.meta{font-size:12px;color:#777;margin-bottom:20px}.stats{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px}.stat{border:1px solid #ddd;border-radius:8px;padding:12px 18px;min-width:130px}.sl{font-size:10px;color:#999;text-transform:uppercase}.sv{font-size:20px;font-weight:700;margin-top:2px}table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:24px}th{background:#f5f5f5;padding:8px 12px;text-align:left;font-size:10px;text-transform:uppercase;color:#777;border-bottom:2px solid #ddd}td{padding:8px 12px;border-bottom:1px solid #eee}.bk{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700}.ok{background:#e6faf5;color:#047857}.ar{background:#fde8e8;color:#c53030}.mp{background:#e8f9ee;color:#166534}.bn{background:#e8f0fe;color:#1d4ed8}.pd{background:#fef3c7;color:#92400e}.footer{margin-top:32px;font-size:10px;color:#bbb;border-top:1px solid #eee;padding-top:10px}`;
+  const win=window.open("","_blank");
+  win.document.write(`<!DOCTYPE html><html><head><title>Rent Report</title><style>${ps}</style></head><body>
+  <h1>🏢 ${PROPERTY}</h1>
+  <div class="meta">Monthly Rent Report · Generated: ${now} · ${state.units.length} Units</div>
+  <div class="stats">
+    <div class="stat"><div class="sl">Occupied</div><div class="sv" style="color:#00a882">${st.occupied}</div></div>
+    <div class="stat"><div class="sl">Vacant</div><div class="sv" style="color:#d97706">${st.vacant}</div></div>
+    <div class="stat"><div class="sl">Collected</div><div class="sv" style="color:#00a882">KSh ${n(st.collected)}</div></div>
+    <div class="stat"><div class="sl">Arrears</div><div class="sv" style="color:#dc2626">KSh ${n(totalArr)}</div></div>
+    <div class="stat"><div class="sl">Expected</div><div class="sv">KSh ${n(st.totalRent)}</div></div>
+    <div class="stat"><div class="sl">Collection %</div><div class="sv">${Math.round((st.collected/st.totalRent)*100)}%</div></div>
+  </div>
+  <h2>Rent Arrears</h2>
+  <table><thead><tr><th>Tenant</th><th>Unit</th><th>Phone</th><th>Rent/mo</th><th>Last Paid</th><th>Balance</th></tr></thead><tbody>
+  ${arr.length===0?`<tr><td colspan="6" style="text-align:center;padding:16px;color:#888">No arrears 🎉</td></tr>`:arr.map(a=>`<tr><td><b>${a.tenant}</b></td><td>${a.unit}</td><td>${a.phone}</td><td>KSh ${n(a.rent)}</td><td>${a.lastPaid||"Never"}</td><td style="font-weight:700;color:#dc2626">KSh ${n(a.balance)}</td></tr>`).join("")}
+  </tbody></table>
+  <h2>All Units</h2>
+  <table><thead><tr><th>Unit</th><th>Type</th><th>Tenant</th><th>Rent/mo</th><th>Status</th><th>Lease End</th></tr></thead><tbody>
+  ${state.units.map(u=>`<tr><td><b>${u.name}</b></td><td>${u.type}</td><td>${u.tenant||"—"}</td><td>KSh ${n(u.rent)}</td><td><span class="bk ${u.status==="occupied"?"ok":u.status==="vacant"?"pd":"ar"}">${u.status.toUpperCase()}</span></td><td>${u.leaseEnd||"—"}</td></tr>`).join("")}
+  </tbody></table>
+  <h2>Payment Transactions</h2>
+  <table><thead><tr><th>Date</th><th>Tenant</th><th>Unit</th><th>Amount</th><th>Method</th><th>Reference</th><th>Status</th></tr></thead><tbody>
+  ${[...state.transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(t=>`<tr><td>${t.date}</td><td>${t.tenant}</td><td>${t.unit}</td><td>KSh ${n(t.amount)}</td><td><span class="bk ${t.method==="mpesa"?"mp":"bn"}">${t.method.toUpperCase()}</span></td><td style="font-family:monospace;font-size:11px">${t.ref}</td><td><span class="bk ${t.status==="confirmed"?"ok":"pd"}">${t.status.toUpperCase()}</span></td></tr>`).join("")}
+  </tbody></table>
+  <div class="footer">${PROPERTY} · RentFlow · ${now}</div>
+  </body></html>`);
+  win.document.close();
+  setTimeout(()=>win.print(),400);
+}
+
+// ─── PERSIST ─────────────────────────────────────────────────────────────────
+function saveData(){
+  try{
+    localStorage.setItem("rf_units", JSON.stringify(state.units));
+    localStorage.setItem("rf_transactions", JSON.stringify(state.transactions));
+    localStorage.setItem("rf_smsLog", JSON.stringify(state.smsLog));
+  }catch(e){}
+}
+function loadData(){
+  try{
+    const u=localStorage.getItem("rf_units");
+    const t=localStorage.getItem("rf_transactions");
+    const s=localStorage.getItem("rf_smsLog");
+    if(u) state.units=JSON.parse(u);
+    if(t) state.transactions=JSON.parse(t);
+    if(s) state.smsLog=JSON.parse(s);
+  }catch(e){}
+}
+loadData();
+function render(){
+  document.getElementById("root").innerHTML = state.user ? renderApp() : renderLogin();
+  attachEvents();
+}
+
+// ─── LOGIN ────────────────────────────────────────────────────────────────────
+function renderLogin(){
+  return `
+  <div class="login-wrap">
+    <div class="login-inner">
+      <div class="login-logo">
+        <div class="login-icon">🏢</div>
+        <div class="login-brand">RentFlow</div>
+        <div class="login-prop">${PROPERTY}</div>
+      </div>
+      <div class="login-card" id="login-card">
+        <div class="login-title">Sign in</div>
+        <div class="login-sub">Enter your credentials to continue</div>
+        <div class="login-fields">
+          <div class="field"><label>Username</label><input class="inp" id="l-user" placeholder="e.g. admin" autocomplete="username"/></div>
+          <div class="field"><label>Password</label>
+            <div class="inp-pw"><input class="inp" id="l-pass" type="password" placeholder="••••••••" autocomplete="current-password"/>
+            <button class="pw-toggle" id="pw-toggle">👁</button></div>
+          </div>
+          <div id="login-err" style="display:none" class="login-err"></div>
+          <button class="login-btn" id="login-btn">Sign In →</button>
+        </div>
+      </div>
+      <div class="cred-box">
+        <div class="cred-title">Login Credentials</div>
+        ${USERS.map(u=>`<div class="cred-row"><span class="cred-text">${u.username} <span style="color:#7b82a0">/ ${u.password}</span></span>${badge(u.role,u.role)}</div>`).join("")}
+        <div class="cred-note">⚠ Remove this box before sharing with staff.</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─── APP SHELL ────────────────────────────────────────────────────────────────
+function renderApp(){
+  const arr=getArrears(), st=getStats();
+  const nav=[
+    {key:"dashboard",label:"Dashboard",icon:"▣"},
+    {key:"units",label:"Units",icon:"🏢"},
+    {key:"tenants",label:"Tenants",icon:"👥"},
+    {key:"transactions",label:"Payments",icon:"💳"},
+    {key:"arrears",label:"Arrears",icon:"⚠️",alert:arr.length},
+    ...(isAdmin()?[{key:"sms",label:"SMS",icon:"📱"}]:[]),
+    {key:"reports",label:"Reports",icon:"🖨"},
+  ];
+  const occPct=Math.round((st.occupied/st.total)*100);
+
+  return `
+  ${state.toast?`<div class="toast" style="background:${state.toast.color}">${state.toast.msg}</div>`:""}
+  <div class="app">
+    <div class="sidebar">
+      <div class="logo"><div class="logo-title">RentFlow</div><div class="logo-sub">${PROPERTY}</div></div>
+      ${nav.map(n=>`<button class="nav-btn${state.tab===n.key?" active":""}" data-tab="${n.key}"><span class="nav-icon">${n.icon}</span><span class="nav-label">${n.label}</span>${n.alert?`<span class="nav-badge">${n.alert}</span>`:""}</button>`).join("")}
+      <div class="spacer"></div>
+      <div class="occ-box">
+        <div class="occ-label">Occupancy</div>
+        <div class="occ-val">${occPct}%</div>
+        <div class="occ-sub">${st.occupied}/${st.total} occupied</div>
+        <div class="occ-bar-bg"><div class="occ-bar" style="width:${occPct}%"></div></div>
+      </div>
+      <div class="user-box">
+        <div class="user-name">${state.user.name} ${badge(state.user.role,state.user.role)}</div>
+        <div class="user-un">@${state.user.username}</div>
+        ${isAdmin()?`<button class="btn btn-danger" id="clear-data-btn" style="width:100%;margin-bottom:7px;font-size:12px;padding:7px">🗑 Clear All Data</button>`:""}
+        <button class="signout-btn" id="signout-btn">Sign Out</button>
+      </div>
+    </div>
+    <div class="main fade">
+      ${renderTab(arr,st)}
+    </div>
+  </div>
+  ${renderModal()}`;
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function renderTab(arr,st){
+  if(state.tab==="dashboard") return renderDashboard(arr,st);
+  if(state.tab==="units")     return renderUnits(arr);
+  if(state.tab==="tenants")   return renderTenants(arr);
+  if(state.tab==="transactions") return renderPayments(st);
+  if(state.tab==="arrears")   return renderArrears(arr,st);
+  if(state.tab==="sms"&&isAdmin()) return renderSms(arr);
+  if(state.tab==="reports")   return renderReports(arr,st);
+  return "";
+}
+
+function renderDashboard(arr,st){
+  const totalArr=arr.reduce((s,a)=>s+a.balance,0);
+  const recent=[...state.transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+  return `
+  <div class="page-head"><div><div class="page-title">Overview</div><div class="page-sub">${new Date().toLocaleString("en-KE",{month:"long",year:"numeric"})} · ${st.total} Units</div></div></div>
+  ${arr.length?`<div class="alert-bar"><div><div class="alert-title">⚠️ ${arr.length} tenant${arr.length>1?"s":""} with overdue rent</div><div class="alert-sub">Outstanding: KSh ${n(totalArr)}</div></div><div class="alert-actions">${isAdmin()?`<button class="btn btn-danger btn-sm" id="bulk-sms-dash">📱 SMS All</button>`:""}<button class="btn btn-danger btn-sm" data-tab="arrears">View →</button></div></div>`:""}
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-icon">🏠</div><div class="stat-label">Occupied</div><div class="stat-value" style="color:#00d4aa">${st.occupied}</div><div class="stat-sub">${st.vacant} vacant</div><div class="stat-bar" style="background:#00d4aa"></div></div>
+    <div class="stat-card"><div class="stat-icon">🔑</div><div class="stat-label">Vacant</div><div class="stat-value" style="color:#f59e0b">${st.vacant}</div><div class="stat-sub">Available now</div><div class="stat-bar" style="background:#f59e0b"></div></div>
+    <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-label">Collected</div><div class="stat-value" style="color:#00d4aa;font-size:18px">KSh ${n(st.collected)}</div><div class="stat-sub">Confirmed this month</div><div class="stat-bar" style="background:#00d4aa"></div></div>
+    <div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-label">Arrears</div><div class="stat-value" style="color:#ef4444;font-size:18px">KSh ${n(totalArr)}</div><div class="stat-sub">${arr.length} tenants</div><div class="stat-bar" style="background:#ef4444"></div></div>
+  </div>
+  <div class="two-col">
+    <div class="card"><div class="card-title">Recent Payments</div>
+      ${recent.map(t=>`<div class="row-sep"><div><div style="font-weight:600">${t.tenant}</div><div style="font-size:11px;color:#7b82a0">${t.unit} · ${t.date}</div></div><div style="text-align:right"><div class="mono" style="color:#00d4aa;font-size:13px">KSh ${n(t.amount)}</div>${badge(t.method.toUpperCase(),"mpesa"===t.method?"mpesa":"bank")}</div></div>`).join("")}
+    </div>
+    <div class="card"><div class="card-title">Arrears This Month</div>
+      ${arr.length===0?`<div style="color:#7b82a0;font-size:13px">All tenants paid 🎉</div>`:arr.map(a=>`<div class="row-sep"><div><div style="font-weight:600">${a.tenant}</div><div style="font-size:11px;color:#7b82a0">Unit ${a.unit}</div></div><div style="text-align:right"><div class="mono" style="color:#ef4444;font-size:13px">KSh ${n(a.balance)}</div>${isAdmin()?`<button class="btn btn-danger btn-sm" style="margin-top:3px" data-sms-tenant="${a.tenant}" data-sms-unit="${a.unit}" data-sms-phone="${a.phone}" data-sms-rent="${a.balance}" data-sms-type="overdue">📱 SMS</button>`:""}</div></div>`).join("")}
+    </div>
+  </div>`;
+}
+
+function renderUnits(arr){
+  const fu=state.units.filter(u=>u.name.toLowerCase().includes(state.search.toLowerCase())||u.tenant.toLowerCase().includes(state.search.toLowerCase())||u.type.toLowerCase().includes(state.search.toLowerCase()));
+  return `
+  <div class="page-head"><div><div class="page-title">Units</div><div class="page-sub">${state.units.length} total</div></div>${isAdmin()?`<button class="btn btn-primary" id="add-unit-btn">+ Add Unit</button>`:`<div class="viewer-lock">🔒 View only</div>`}</div>
+  <input class="search-inp" id="search-inp" placeholder="Search unit, tenant, type…" value="${state.search}" style="width:100%;margin-bottom:18px"/>
+  <div class="unit-grid">
+    ${fu.map(u=>{
+      const ha=arr.find(a=>a.unit===u.name);
+      const barColor=u.status==="occupied"?(ha?"#ef4444":"#00d4aa"):u.status==="vacant"?"#f59e0b":"#ef4444";
+      return `<div class="unit-card" style="border-color:${ha?"#ef444455":"#2a2f42"}">
+        <div class="unit-top-bar" style="background:${barColor}"></div>
+        <div class="unit-head"><div><div class="unit-name">${u.name}</div><div class="unit-type">${u.type}</div></div>
+        <div class="unit-badges">${badge(u.status,u.status)}${ha?badge("ARREARS","arrear"):""}</div></div>
+        ${u.tenant?`<div class="unit-info bold">👤 ${u.tenant}</div>`:""}
+        ${u.phone?`<div class="unit-info">📞 ${u.phone}</div>`:""}
+        ${u.leaseEnd?`<div class="unit-info">📅 ${u.leaseEnd}</div>`:""}
+        <div class="unit-footer"><div class="unit-rent">KSh ${n(u.rent)}<span>/mo</span></div>
+        ${isAdmin()?`<div class="unit-actions">
+          ${ha?`<button class="btn btn-danger btn-sm" data-sms-tenant="${ha.tenant}" data-sms-unit="${ha.unit}" data-sms-phone="${ha.phone}" data-sms-rent="${ha.balance}" data-sms-type="overdue">📱</button>`:""}
+          <button class="btn btn-ghost btn-sm" data-edit-unit="${u.id}">Edit</button>
+          <button class="btn btn-danger btn-sm" data-del-unit="${u.id}">Del</button>
+        </div>`:""}
+        </div>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+function renderTenants(arr){
+  const tenants=state.units.filter(u=>u.status==="occupied");
+  return `
+  <div class="page-head"><div><div class="page-title">Tenants</div><div class="page-sub">${tenants.length} active tenants</div></div></div>
+  ${tenants.map(u=>{
+    const conf=[...state.transactions.filter(t=>t.unit===u.name&&t.status==="confirmed")].sort((a,b)=>new Date(b.date)-new Date(a.date));
+    const last=conf[0]; const ha=arr.find(a=>a.unit===u.name);
+    return `<div class="tenant-row" style="border-color:${ha?"#ef444444":"#2a2f42"}">
+      <div class="tenant-left">
+        <div class="tenant-avatar" style="background:${ha?"#ef444422":"#00d4aa22"};border:2px solid ${ha?"#ef4444":"#00d4aa"};color:${ha?"#ef4444":"#00d4aa"}">${u.tenant.charAt(0)}</div>
+        <div>
+          <div class="tenant-name">${u.tenant} ${ha?`<span style="color:#ef4444;font-size:12px;font-weight:400">⚠ Arrears</span>`:""}</div>
+          <div class="tenant-meta">Unit ${u.name} · ${u.type} · ${u.phone}</div>
+          <div style="font-size:11px;color:#4a5070">Lease: ${u.leaseEnd}</div>
+        </div>
+      </div>
+      <div class="tenant-right">
+        <div class="mono" style="color:${ha?"#ef4444":"#00d4aa"};font-size:14px">KSh ${n(u.rent)}</div>
+        <div style="font-size:11px;color:#7b82a0">${last?"Last paid: "+last.date:"No payment yet"}</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          ${last?badge(last.method.toUpperCase(),last.method):""}
+          ${isAdmin()?`<button class="btn ${ha?"btn-danger":"btn-ghost"} btn-sm" data-sms-tenant="${u.tenant}" data-sms-unit="${u.name}" data-sms-phone="${u.phone}" data-sms-rent="${u.rent}" data-sms-type="${ha?"overdue":"reminder"}">📱 SMS</button>`:""}
+        </div>
+      </div>
+    </div>`;
+  }).join("")}`;
+}
+
+function renderPayments(st){
+  const ft=state.transactions.filter(t=>{
+    const m=t.tenant.toLowerCase().includes(state.txSearch.toLowerCase())||t.ref.toLowerCase().includes(state.txSearch.toLowerCase())||t.unit.toLowerCase().includes(state.txSearch.toLowerCase());
+    const f=state.txFilter==="all"||t.method===state.txFilter||t.status===state.txFilter;
+    return m&&f;
+  }).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const mpesa=state.transactions.filter(t=>t.method==="mpesa").reduce((s,t)=>s+t.amount,0);
+  const bank=state.transactions.filter(t=>t.method==="bank").reduce((s,t)=>s+t.amount,0);
+  return `
+  <div class="page-head"><div><div class="page-title">Payments</div><div class="page-sub">${state.transactions.length} records</div></div>${isAdmin()?`<button class="btn btn-primary" id="add-tx-btn">+ Record Payment</button>`:`<div class="viewer-lock">🔒 View only</div>`}</div>
+  <div class="search-row">
+    <input class="search-inp" id="tx-search" placeholder="Search tenant, unit, reference…" value="${state.txSearch}"/>
+    <select class="filter-sel" id="tx-filter">
+      <option value="all"${state.txFilter==="all"?" selected":""}>All</option>
+      <option value="mpesa"${state.txFilter==="mpesa"?" selected":""}>M-Pesa</option>
+      <option value="bank"${state.txFilter==="bank"?" selected":""}>Bank</option>
+      <option value="confirmed"${state.txFilter==="confirmed"?" selected":""}>Confirmed</option>
+      <option value="pending"${state.txFilter==="pending"?" selected":""}>Pending</option>
+    </select>
+  </div>
+  <div class="tbl-wrap">
+    <div class="tbl-head" style="grid-template-columns:.9fr 1.1fr .6fr 1fr .8fr .8fr ${isAdmin()?"0.5fr":""}"><div>Date</div><div>Tenant</div><div>Unit</div><div>Amount</div><div>Method</div><div>Status</div>${isAdmin()?"<div></div>":""}</div>
+    ${ft.map((t,i)=>`<div class="tbl-row" style="grid-template-columns:.9fr 1.1fr .6fr 1fr .8fr .8fr ${isAdmin()?"0.5fr":""};background:${i%2===0?"transparent":"#0f111733"}">
+      <div style="font-size:12px;color:#7b82a0">${t.date}</div>
+      <div style="font-weight:600">${t.tenant}</div>
+      <div style="color:#7b82a0">${t.unit}</div>
+      <div class="mono" style="color:#00d4aa;font-size:13px">KSh ${n(t.amount)}</div>
+      <div>${badge(t.method.toUpperCase(),t.method)}</div>
+      <div>${badge(t.status,t.status)}</div>
+      ${isAdmin()?`<div style="display:flex;gap:5px;justify-content:flex-end">
+        <button class="btn btn-ghost btn-sm" data-edit-tx="${t.id}" title="Edit">✏️</button>
+        <button class="btn btn-danger btn-sm" data-del-tx="${t.id}" title="Delete">🗑</button>
+      </div>`:""}
+    </div>`).join("")}
+    ${ft.length===0?`<div class="tbl-empty">No transactions found</div>`:""}
+  </div>
+  <div class="mini-stats">
+    <div class="mini-stat"><div class="mini-stat-label">Total Collected</div><div class="mini-stat-val" style="color:#00d4aa">KSh ${n(st.collected)}</div></div>
+    <div class="mini-stat"><div class="mini-stat-label">M-Pesa</div><div class="mini-stat-val" style="color:#00c853">KSh ${n(mpesa)}</div></div>
+    <div class="mini-stat"><div class="mini-stat-label">Bank Transfer</div><div class="mini-stat-val" style="color:#2196f3">KSh ${n(bank)}</div></div>
+  </div>`;
+}
+
+function renderArrears(arr,st){
+  const totalArr=arr.reduce((s,a)=>s+a.balance,0);
+  return `
+  <div class="page-head"><div><div class="page-title">Rent Arrears</div><div class="page-sub">Tenants who have not paid this month</div></div>${isAdmin()&&arr.length?`<button class="btn btn-warn" id="bulk-sms-btn">📱 SMS All ${arr.length} Defaulters</button>`:""}</div>
+  ${arr.length===0?`<div class="card" style="text-align:center;padding:52px"><div style="font-size:40px;margin-bottom:12px">🎉</div><div style="font-size:17px;font-weight:700">No Arrears This Month</div><div style="font-size:13px;color:#7b82a0;margin-top:5px">All tenants are up to date.</div></div>`:`
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-icon">👤</div><div class="stat-label">Defaulters</div><div class="stat-value" style="color:#ef4444">${arr.length}</div><div class="stat-bar" style="background:#ef4444"></div></div>
+    <div class="stat-card"><div class="stat-icon">💸</div><div class="stat-label">Total Owed</div><div class="stat-value" style="color:#ef4444;font-size:18px">KSh ${n(totalArr)}</div><div class="stat-bar" style="background:#ef4444"></div></div>
+    <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-label">Expected</div><div class="stat-value" style="color:#7b82a0;font-size:18px">KSh ${n(st.totalRent)}</div><div class="stat-bar" style="background:#7b82a0"></div></div>
+    <div class="stat-card"><div class="stat-icon">📊</div><div class="stat-label">Collection</div><div class="stat-value" style="color:${st.collected/st.totalRent>.8?"#00d4aa":"#ef4444"}">${Math.round((st.collected/st.totalRent)*100)}%</div><div class="stat-bar" style="background:#00d4aa"></div></div>
+  </div>
+  ${arr.map(a=>`<div class="arrear-row">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:42px;height:42px;border-radius:50%;background:#ef444422;border:2px solid #ef4444;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#ef4444;flex-shrink:0">${a.tenant.charAt(0)}</div>
+      <div><div style="font-weight:700;font-size:14px">${a.tenant}</div><div style="font-size:12px;color:#7b82a0">Unit ${a.unit} · 📞 ${a.phone}</div><div style="font-size:12px;color:#7b82a0">${a.lastPaid?"Last paid: "+a.lastPaid:"No payment history"}</div></div>
+    </div>
+    <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:7px">
+      <div class="mono" style="color:#ef4444;font-size:19px">KSh ${n(a.balance)}</div>
+      ${isAdmin()?`<div style="display:flex;gap:7px"><button class="btn btn-ghost btn-sm" id="add-tx-btn">Record Payment</button><button class="btn btn-danger btn-sm" data-sms-tenant="${a.tenant}" data-sms-unit="${a.unit}" data-sms-phone="${a.phone}" data-sms-rent="${a.balance}" data-sms-type="overdue">📱 Send SMS</button></div>`:""}
+    </div>
+  </div>`).join("")}`}`;
+}
+
+function renderSms(arr){
+  const tenants=state.units.filter(u=>u.status==="occupied");
+  return `
+  <div class="page-head"><div><div class="page-title">SMS Reminders</div><div class="page-sub">${state.smsLog.length} messages logged</div></div>
+  <div style="display:flex;gap:8px"><button class="btn btn-warn" id="bulk-sms-btn" ${arr.length===0?"disabled":""}>📱 Bulk SMS (${arr.length})</button><button class="btn btn-primary" id="compose-sms-btn">+ Compose</button></div></div>
+  <div class="sec-label">Quick Send</div>
+  <div class="sms-grid">
+    ${tenants.map(u=>{const ha=arr.find(a=>a.unit===u.name);return `<div class="sms-quick" style="border-color:${ha?"#ef444444":"#2a2f42"}">
+      <div><div style="font-weight:600;font-size:13px">${u.tenant}</div><div style="font-size:11px;color:#7b82a0">Unit ${u.name} · ${u.phone}</div>${ha?`<div style="font-size:11px;color:#ef4444">⚠ Overdue</div>`:""}</div>
+      <button class="btn ${ha?"btn-danger":"btn-ghost"} btn-sm" data-sms-tenant="${u.tenant}" data-sms-unit="${u.name}" data-sms-phone="${u.phone}" data-sms-rent="${u.rent}" data-sms-type="${ha?"overdue":"reminder"}">📱</button>
+    </div>`;}).join("")}
+  </div>
+  <div class="sec-label">Message History</div>
+  ${state.smsLog.length===0?`<div style="color:#7b82a0">No messages yet.</div>`:""}
+  ${state.smsLog.map(s=>`<div class="sms-log-item">
+    <div class="sms-log-head"><div style="font-weight:600;font-size:13px">${s.tenant} <span style="color:#7b82a0;font-weight:400">· ${s.phone}</span></div><div style="display:flex;gap:7px;align-items:center"><span style="font-size:11px;color:#7b82a0">${s.date}</span>${badge(s.status,s.status)}</div></div>
+    <div class="sms-msg">${s.message}</div>
+  </div>`).join("")}`;
+}
+
+function renderReports(arr,st){
+  const totalArr=arr.reduce((s,a)=>s+a.balance,0);
+  return `
+  <div class="page-head"><div><div class="page-title">Reports</div><div class="page-sub">Generate & print</div></div><button class="btn btn-primary" id="print-btn">🖨 Print Full Report</button></div>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-label">Expected</div><div class="stat-value" style="color:#7b82a0;font-size:20px">KSh ${n(st.totalRent)}</div><div class="stat-bar" style="background:#7b82a0"></div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-label">Collected</div><div class="stat-value" style="color:#00d4aa;font-size:20px">KSh ${n(st.collected)}</div><div class="stat-bar" style="background:#00d4aa"></div></div>
+    <div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-label">Arrears</div><div class="stat-value" style="color:#ef4444;font-size:20px">KSh ${n(totalArr)}</div><div class="stat-bar" style="background:#ef4444"></div></div>
+    <div class="stat-card"><div class="stat-icon">📊</div><div class="stat-label">Collection</div><div class="stat-value" style="color:${st.collected/st.totalRent>.8?"#00d4aa":"#ef4444"}">${Math.round((st.collected/st.totalRent)*100)}%</div><div class="stat-bar" style="background:#00d4aa"></div></div>
+  </div>
+  <div class="g3" style="margin-bottom:22px">
+    ${[{icon:"🏢",t:"Full Report",d:"Units, tenants, payments & arrears"},{icon:"⚠️",t:"Arrears Report",d:`${arr.length} tenants overdue`},{icon:"💳",t:"Payment Report",d:`${state.transactions.length} transactions`}].map(r=>`
+    <div class="card" style="display:flex;flex-direction:column;gap:9px"><div style="font-size:26px">${r.icon}</div><div style="font-weight:700;font-size:14px">${r.t}</div><div style="font-size:12px;color:#7b82a0;flex:1">${r.d}</div><button class="btn btn-primary btn-print">🖨 Print</button></div>`).join("")}
+  </div>
+  <div class="card">
+    <div class="card-title">Transactions Preview</div>
+    <table class="rtbl">
+      <thead><tr><th>Date</th><th>Tenant</th><th>Unit</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead>
+      <tbody>
+        ${[...state.transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(t=>`<tr>
+          <td style="font-size:12px;color:#7b82a0">${t.date}</td><td style="font-weight:600">${t.tenant}</td><td style="color:#7b82a0">${t.unit}</td>
+          <td class="mono" style="color:#00d4aa">KSh ${n(t.amount)}</td><td>${badge(t.method.toUpperCase(),t.method)}</td><td>${badge(t.status,t.status)}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+// ─── MODALS ───────────────────────────────────────────────────────────────────
+function renderModal(){
+  const m=state.modal, d=state.modalData;
+  if(!m)return "";
+  let content="";
+  if(m==="unit"){
+    content=`
+    <div class="g2"><div class="field"><label>Unit Name (e.g. A01)</label><input class="inp" id="m-name" value="${d.name||""}"/></div>
+    <div class="field"><label>Type</label><select class="inp" id="m-type"><option${d.type==="Bedsitter"?" selected":""}>Bedsitter</option><option${d.type==="1BR"?" selected":""}>1BR</option><option${d.type==="2BR"?" selected":""}>2BR</option><option${d.type==="3BR"?" selected":""}>3BR</option><option${d.type==="Studio"?" selected":""}>Studio</option></select></div></div>
+    <div class="field"><label>Monthly Rent (KSh)</label><input class="inp" id="m-rent" type="number" value="${d.rent||""}"/></div>
+    <div class="field"><label>Status</label><select class="inp" id="m-status"><option value="occupied"${d.status==="occupied"?" selected":""}>Occupied</option><option value="vacant"${d.status==="vacant"?" selected":""}>Vacant</option><option value="maintenance"${d.status==="maintenance"?" selected":""}>Maintenance</option></select></div>
+    <div id="tenant-fields" style="${d.status==="occupied"?"":"display:none"}">
+      <div class="field" style="margin-bottom:12px"><label>Tenant Name</label><input class="inp" id="m-tenant" value="${d.tenant||""}"/></div>
+      <div class="g2"><div class="field"><label>Phone Number</label><input class="inp" id="m-phone" value="${d.phone||""}"/></div>
+      <div class="field"><label>Lease End Date</label><input class="inp" type="date" id="m-lease" value="${d.leaseEnd||""}"/></div></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="modal-cancel">Cancel</button><button class="btn btn-primary" id="modal-save-unit">Save Unit</button></div>`;
+  }
+  else if(m==="tx"){
+    content=`
+    <div class="g2"><div class="field"><label>Tenant Name</label><input class="inp" id="t-tenant" value="${d.tenant||""}"/></div>
+    <div class="field"><label>Unit</label><select class="inp" id="t-unit"><option value="">Select unit…</option>${state.units.map(u=>`<option value="${u.name}"${d.unit===u.name?" selected":""}>${u.name} – ${u.tenant||"Vacant"}</option>`).join("")}</select></div></div>
+    <div class="g2"><div class="field"><label>Amount (KSh)</label><input class="inp" id="t-amount" type="number" value="${d.amount||""}"/></div>
+    <div class="field"><label>Date</label><input class="inp" id="t-date" type="date" value="${d.date||TODAY}"/></div></div>
+    <div class="g2"><div class="field"><label>Payment Method</label><select class="inp" id="t-method"><option value="mpesa"${d.method==="mpesa"?" selected":""}>M-Pesa</option><option value="bank"${d.method==="bank"?" selected":""}>Bank Transfer</option></select></div>
+    <div class="field"><label>Status</label><select class="inp" id="t-status"><option value="confirmed"${d.status==="confirmed"?" selected":""}>Confirmed</option><option value="pending"${d.status==="pending"?" selected":""}>Pending</option></select></div></div>
+    <div class="field"><label>Reference / Transaction Code</label><input class="inp" id="t-ref" value="${d.ref||""}" placeholder="e.g. QHJ7K2L8M"/></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="modal-cancel">Cancel</button><button class="btn btn-primary" id="modal-save-tx">Record Payment</button></div>`;
+  }
+  else if(m==="sms"){
+    const prev=d.preview||"";
+    content=`
+    <div class="field"><label>Message Type</label><select class="inp" id="s-type"><option value="reminder"${d.type==="reminder"?" selected":""}>📅 Payment Reminder</option><option value="overdue"${d.type==="overdue"?" selected":""}>🚨 Overdue Notice</option><option value="receipt"${d.type==="receipt"?" selected":""}>✅ Payment Receipt</option></select></div>
+    <div class="g2"><div class="field"><label>Tenant Name</label><input class="inp" id="s-tenant" value="${d.tenant||""}"/></div>
+    <div class="field"><label>Phone Number</label><input class="inp" id="s-phone" value="${d.phone||""}" placeholder="0712345678"/></div></div>
+    <div class="g2"><div class="field"><label>Unit</label><input class="inp" id="s-unit" value="${d.unit||""}" placeholder="e.g. A01"/></div>
+    <div class="field"><label>Amount (KSh)</label><input class="inp" id="s-rent" type="number" value="${d.rent||""}"/></div></div>
+    <div class="field"><label>Message Preview</label><div class="msg-preview" id="msg-preview">${prev||`<span style="color:#4a5070">Fill in fields above…</span>`}</div><div class="msg-count">${prev.length} chars · ~${Math.ceil((prev.length||1)/160)} SMS</div></div>
+    <div class="sms-note"><strong>ℹ️</strong> Connect <strong>Africa's Talking</strong> to send real SMS. This logs & simulates messages.</div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="modal-cancel">Cancel</button><button class="btn btn-primary" id="modal-send-sms" ${!d.tenant||!d.phone||!prev?"disabled":""}>📤 Send SMS</button></div>`;
+  }
+  const titles={unit:d.id?"Edit Unit":"Add New Unit",tx:d.id?"Edit Payment":"Record Payment",sms:"📱 Compose SMS"};
+  return `<div class="modal-overlay" id="modal-overlay"><div class="modal-box" style="${m==="sms"?"max-width:640px":"max-width:520px"}">
+    <div class="modal-head"><div class="modal-title">${titles[m]}</div><button class="modal-close" id="modal-cancel">✕</button></div>
+    <div style="display:flex;flex-direction:column;gap:13px">${content}</div>
+  </div></div>`;
+}
+
+// ─── EVENTS ───────────────────────────────────────────────────────────────────
+function attachEvents(){
+  // login
+  const lb=document.getElementById("login-btn");
+  if(lb){
+    lb.onclick=doLogin;
+    document.getElementById("l-user").onkeydown=e=>{if(e.key==="Enter")doLogin();};
+    document.getElementById("l-pass").onkeydown=e=>{if(e.key==="Enter")doLogin();};
+    const pt=document.getElementById("pw-toggle");
+    if(pt){pt.onclick=()=>{const i=document.getElementById("l-pass");i.type=i.type==="password"?"text":"password";pt.textContent=i.type==="password"?"👁":"🙈";};}
+  }
+  // nav
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+  // signout
+  const so=document.getElementById("signout-btn");if(so)so.onclick=logout;
+  const cd=document.getElementById("clear-data-btn");if(cd)cd.onclick=clearAllData;
+  // search
+  const si=document.getElementById("search-inp");if(si)si.oninput=e=>{state.search=e.target.value;render();};
+  const ti=document.getElementById("tx-search");if(ti)ti.oninput=e=>{state.txSearch=e.target.value;render();};
+  const tf=document.getElementById("tx-filter");if(tf)tf.onchange=e=>{state.txFilter=e.target.value;render();};
+  // add unit
+  const au=document.getElementById("add-unit-btn");if(au)au.onclick=()=>{state.modal="unit";state.modalData={status:"vacant",type:"1BR"};render();};
+  // edit unit
+  document.querySelectorAll("[data-edit-unit]").forEach(b=>b.onclick=()=>{const u=state.units.find(x=>x.id===Number(b.dataset.editUnit));if(u){state.modal="unit";state.modalData={...u};render();}});
+  // del unit
+  document.querySelectorAll("[data-del-unit]").forEach(b=>b.onclick=()=>deleteUnit(Number(b.dataset.delUnit)));
+  // add tx
+  document.querySelectorAll("#add-tx-btn").forEach(b=>b.onclick=()=>{state.modal="tx";state.modalData={method:"mpesa",status:"confirmed",date:TODAY};render();});
+  document.querySelectorAll("[data-edit-tx]").forEach(b=>b.onclick=()=>{
+    const t=state.transactions.find(x=>x.id===Number(b.dataset.editTx));
+    if(t){state.modal="tx";state.modalData={...t};render();}
+  });
+  document.querySelectorAll("[data-del-tx]").forEach(b=>b.onclick=()=>deleteTx(Number(b.dataset.delTx)));
+  // bulk sms
+  document.querySelectorAll("#bulk-sms-btn,#bulk-sms-dash").forEach(b=>{if(b)b.onclick=sendBulkSms;});
+  // compose sms
+  const cs=document.getElementById("compose-sms-btn");if(cs)cs.onclick=()=>openSmsModal({});
+  // sms quick buttons
+  document.querySelectorAll("[data-sms-tenant]").forEach(b=>b.onclick=()=>openSmsModal({tenant:b.dataset.smsTenant,unit:b.dataset.smsUnit,phone:b.dataset.smsPhone,rent:b.dataset.smsRent,type:b.dataset.smsType}));
+  // print
+  document.querySelectorAll("#print-btn,.btn-print").forEach(b=>{if(b)b.onclick=doPrint;});
+  // modal cancel/overlay
+  document.querySelectorAll("#modal-cancel").forEach(b=>b.onclick=()=>{state.modal=null;render();});
+  const ov=document.getElementById("modal-overlay");if(ov)ov.onclick=e=>{if(e.target===ov){state.modal=null;render();}};
+  // modal save unit
+  const msu=document.getElementById("modal-save-unit");
+  if(msu)msu.onclick=()=>{
+    state.modalData.name=document.getElementById("m-name").value;
+    state.modalData.type=document.getElementById("m-type").value;
+    state.modalData.rent=document.getElementById("m-rent").value;
+    state.modalData.status=document.getElementById("m-status").value;
+    if(state.modalData.status==="occupied"){
+      state.modalData.tenant=document.getElementById("m-tenant").value;
+      state.modalData.phone=document.getElementById("m-phone").value;
+      state.modalData.leaseEnd=document.getElementById("m-lease").value;
+    }else{state.modalData.tenant="";state.modalData.phone="";state.modalData.leaseEnd="";}
+    saveUnit();
+  };
+  // status toggle in unit modal
+  const ms=document.getElementById("m-status");
+  if(ms)ms.onchange=e=>{const tf=document.getElementById("tenant-fields");if(tf)tf.style.display=e.target.value==="occupied"?"":"none";};
+  // modal save tx
+  const mst=document.getElementById("modal-save-tx");
+  if(mst)mst.onclick=()=>{
+    state.modalData.tenant=document.getElementById("t-tenant").value;
+    state.modalData.unit=document.getElementById("t-unit").value;
+    state.modalData.amount=document.getElementById("t-amount").value;
+    state.modalData.date=document.getElementById("t-date").value;
+    state.modalData.method=document.getElementById("t-method").value;
+    state.modalData.status=document.getElementById("t-status").value;
+    state.modalData.ref=document.getElementById("t-ref").value;
+    saveTx();
+  };
+  // sms modal live preview
+  ["s-type","s-tenant","s-unit","s-rent"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.oninput=updateSmsPreview;
+  });
+  // modal send sms
+  const mss=document.getElementById("modal-send-sms");
+  if(mss)mss.onclick=()=>{
+    state.modalData.tenant=document.getElementById("s-tenant").value;
+    state.modalData.phone=document.getElementById("s-phone").value;
+    sendSms();
+  };
+}
+
+function doLogin(){
+  const u=document.getElementById("l-user").value.trim().toLowerCase();
+  const p=document.getElementById("l-pass").value;
+  const user=USERS.find(x=>x.username===u&&x.password===p);
+  const err=document.getElementById("login-err");
+  const card=document.getElementById("login-card");
+  if(user){state.user=user;state.tab="dashboard";render();}
+  else{
+    if(err){err.style.display="block";err.textContent="⚠️ Incorrect username or password.";}
+    if(card){card.classList.add("shake");setTimeout(()=>card.classList.remove("shake"),500);}
+  }
+}
+
+function openSmsModal(prefill){
+  if(!isAdmin())return;
+  const d={type:"reminder",...prefill};
+  d.preview=buildMsg(d.type,d.tenant||"",d.unit||"",d.rent||0);
+  state.modal="sms";state.modalData=d;render();
+}
+
+function updateSmsPreview(){
+  const type=document.getElementById("s-type")?.value||"reminder";
+  const tenant=document.getElementById("s-tenant")?.value||"";
+  const unit=document.getElementById("s-unit")?.value||"";
+  const rent=document.getElementById("s-rent")?.value||0;
+  const msg=buildMsg(type,tenant,unit,rent);
+  state.modalData.preview=msg;
+  state.modalData.type=type;
+  const prev=document.getElementById("msg-preview");
+  const cnt=document.querySelector(".msg-count");
+  const sendBtn=document.getElementById("modal-send-sms");
+  if(prev)prev.innerHTML=msg||`<span style="color:#4a5070">Fill in fields above…</span>`;
+  if(cnt)cnt.textContent=`${msg.length} chars · ~${Math.ceil((msg.length||1)/160)} SMS`;
+  if(sendBtn)sendBtn.disabled=!tenant||!document.getElementById("s-phone")?.value||!msg;
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
